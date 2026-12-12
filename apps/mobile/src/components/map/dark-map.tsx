@@ -25,6 +25,7 @@ export function DarkMap({
   nearbyMotos = [],
   pills = [],
   bottomInset = 40,
+  onCenterChange,
 }: DarkMapProps) {
   const ref = useRef<MapView>(null);
   const routeKey = route ? `${route.coordinates.length}-${route.coordinates[0]?.latitude}` : '';
@@ -65,6 +66,11 @@ export function DarkMap({
         toolbarEnabled={false}
         pitchEnabled={false}
         initialRegion={{ ...center, latitudeDelta: DELTA, longitudeDelta: DELTA }}
+        onRegionChangeComplete={
+          onCenterChange
+            ? (r) => onCenterChange({ latitude: r.latitude, longitude: r.longitude })
+            : undefined
+        }
       >
         {route && route.coordinates.length > 1 ? (
           <Polyline

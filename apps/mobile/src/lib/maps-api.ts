@@ -1,6 +1,8 @@
 import * as Location from 'expo-location';
 import { Platform } from 'react-native';
 
+import { normalizeAddressQuery } from '@facilito/shared';
+
 import { decodePolyline, haversineKm, minutesForKm, type LatLng } from './geo';
 
 const GOOGLE_KEY = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY;
@@ -18,8 +20,10 @@ export interface PlaceSuggestion {
   id: string;
   title: string;
   subtitle: string;
-  /** Ya resuelto cuando viene del geocodificador local. */
+  /** Ya resuelto cuando viene del geocodificador local o de un lugar guardado. */
   coordinate?: LatLng;
+  /** Distancia aproximada desde la ubicación del usuario. */
+  distanceKm?: number;
 }
 
 export interface ResolvedPlace {
@@ -101,16 +105,30 @@ const SERVICE_REGION = {
 };
 const REGION_LABEL = 'Boyacá, Colombia';
 
-const NEARBY_RADIUS_M = 7000;
-const MAX_SUGGESTIONS = 8;
+/** Radio de prioridad: primero lo cercano, sin bloquear municipios vecinos. */
+const BIAS_RADIUS_M = 20000;
+/** Más lejos que esto no hay cobertura: se descarta (p. ej. otra ciudad del país con la misma dirección). */
+const MAX_RESULT_KM = 100;
 
-type PlacesRestriction =
-  { circle: { center: LatLng; radius: number } } | { rectangle: typeof SERVICE_REGION };
+/** Primero lo que está dentro del radio de prioridad; luego el resto, conservando el orden de Google. */
+function rankByProximity(list: PlaceSuggestion[]): PlaceSuggestion[] {
+  const inRange = list.filter((p) => p.distanceKm == null || p.distanceKm <= MAX_RESULT_KM);
+  const near = inRange.filter((p) => p.distanceKm != null && p.distanceKm * 1000 <= BIAS_RADIUS_M);
+  return [...near, ...inRange.filter((p) => !near.includes(p))];
+}
+
+/** Token de sesión de Places: agrupa las teclas con la selección final y se cobra como una búsqueda. */
+export function newPlacesSession(): string {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+  });
+}
 
 async function googleAutocomplete(
   input: string,
-  origin: LatLng,
-  locationRestriction: PlacesRestriction,
+  near: LatLng,
+  sessionToken?: string,
 ): Promise<PlaceSuggestion[] | null> {
   const response = await fetch('https://places.googleapis.com/v1/places:autocomplete', {
     method: 'POST',
@@ -118,9 +136,11 @@ async function googleAutocomplete(
     body: JSON.stringify({
       input,
       languageCode: 'es',
+      regionCode: 'co',
       includedRegionCodes: ['co'],
-      locationRestriction,
-      origin,
+      locationBias: { circle: { center: near, radius: BIAS_RADIUS_M } },
+      origin: near,
+      ...(sessionToken ? { sessionToken } : {}),
     }),
   });
   if (!response.ok) return null;
@@ -128,6 +148,7 @@ async function googleAutocomplete(
     suggestions?: {
       placePrediction?: {
         placeId: string;
+        distanceMeters?: number;
         text?: { text: string };
         structuredFormat?: { mainText?: { text: string }; secondaryText?: { text: string } };
       };
@@ -140,35 +161,30 @@ async function googleAutocomplete(
       id: p.placeId,
       title: p.structuredFormat?.mainText?.text ?? p.text?.text ?? '',
       subtitle: p.structuredFormat?.secondaryText?.text ?? '',
+      distanceKm: p.distanceMeters != null ? p.distanceMeters / 1000 : undefined,
     }));
 }
 
-/** Sugerencias de lugares en la zona de operación (Google Places API New o geocodificador local). */
-export async function searchPlaces(query: string, near: LatLng): Promise<PlaceSuggestion[]> {
-  const text = query.trim();
-  if (text.length < 3) return [];
+/**
+ * Sugerencias de direcciones y lugares (Google Places API New o geocodificador local).
+ * Normaliza la nomenclatura colombiana y, si no hay resultados, reintenta sin la placa.
+ */
+export async function searchPlaces(
+  query: string,
+  near: LatLng,
+  sessionToken?: string,
+): Promise<PlaceSuggestion[]> {
+  if (query.trim().length < 3) return [];
+  const normalized = normalizeAddressQuery(query);
+  const text = normalized.query || query.trim();
 
   if (GOOGLE_KEY) {
     try {
-      // Primero la ciudad donde está el cliente; luego el resto de la zona de operación.
-      const { low, high } = SERVICE_REGION;
-      const nearInRegion =
-        near.latitude >= low.latitude &&
-        near.latitude <= high.latitude &&
-        near.longitude >= low.longitude &&
-        near.longitude <= high.longitude;
-      const [nearby, region] = await Promise.all([
-        nearInRegion
-          ? googleAutocomplete(text, near, { circle: { center: near, radius: NEARBY_RADIUS_M } })
-          : null,
-        googleAutocomplete(text, near, { rectangle: SERVICE_REGION }),
-      ]);
-      if (nearby || region) {
-        const merged = new Map<string, PlaceSuggestion>();
-        for (const place of [...(nearby ?? []), ...(region ?? [])]) {
-          if (!merged.has(place.id)) merged.set(place.id, place);
-        }
-        return [...merged.values()].slice(0, MAX_SUGGESTIONS);
+      for (const input of [text, ...normalized.fallbacks]) {
+        const list = await googleAutocomplete(input, near, sessionToken);
+        if (list === null) break;
+        const ranked = rankByProximity(list);
+        if (ranked.length > 0) return ranked;
       }
     } catch {
       // Se usa el geocodificador local.
@@ -212,7 +228,10 @@ export async function searchPlaces(query: string, near: LatLng): Promise<PlaceSu
   }));
 }
 
-export async function resolvePlace(suggestion: PlaceSuggestion): Promise<ResolvedPlace | null> {
+export async function resolvePlace(
+  suggestion: PlaceSuggestion,
+  sessionToken?: string,
+): Promise<ResolvedPlace | null> {
   if (suggestion.coordinate) {
     return {
       title: suggestion.title,
@@ -222,7 +241,7 @@ export async function resolvePlace(suggestion: PlaceSuggestion): Promise<Resolve
   }
   if (!GOOGLE_KEY) return null;
   const response = await fetch(
-    `https://places.googleapis.com/v1/places/${suggestion.id}?languageCode=es`,
+    `https://places.googleapis.com/v1/places/${suggestion.id}?languageCode=es${sessionToken ? `&sessionToken=${sessionToken}` : ''}`,
     {
       headers: googleHeaders('location,formattedAddress,displayName'),
     },
