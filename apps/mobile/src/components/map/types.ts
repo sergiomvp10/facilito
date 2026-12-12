@@ -18,4 +18,6 @@ export interface DarkMapProps {
   pills?: MapPillLabel[];
   /** Espacio inferior que tapan las tarjetas, para encuadrar la ruta. */
   bottomInset?: number;
+  /** Se llama cuando el usuario termina de mover el mapa (para fijar un punto con el pin central). */
+  onCenterChange?: (center: LatLng) => void;
 }

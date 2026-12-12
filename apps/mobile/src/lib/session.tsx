@@ -13,6 +13,7 @@ import type { AppMode, DriverProfile, Profile } from '@facilito/shared';
 
 import { unregisterPush } from './push';
 import { supabase } from './supabase';
+import { tripDraft } from './trip-draft';
 
 interface SessionValue {
   loading: boolean;
@@ -52,7 +53,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       await loadUser(data.session?.user.id);
       setLoading(false);
     });
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, next) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, next) => {
+      // Las direcciones elegidas no deben pasar a la siguiente cuenta que entre en el celular.
+      if (event === 'SIGNED_OUT') tripDraft.reset();
       setSession(next);
       // Se difiere para no llamar a Supabase dentro del callback de auth.
       setTimeout(() => void loadUser(next?.user.id), 0);

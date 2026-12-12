@@ -478,6 +478,46 @@ export type Database = {
           },
         ];
       };
+      saved_places: {
+        Row: {
+          address: string;
+          created_at: string;
+          id: string;
+          kind: Database['public']['Enums']['saved_place_kind'];
+          last_used_at: string;
+          lat: number;
+          lng: number;
+          title: string;
+          user_id: string;
+          uses: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          address?: string;
+          created_at?: string;
+          id?: string;
+          kind?: Database['public']['Enums']['saved_place_kind'];
+          last_used_at?: string;
+          lat: number;
+          lng: number;
+          title: string;
+          user_id?: string;
+          uses?: number;
+        };
+        Update: {
+          address?: string;
+          created_at?: string;
+          id?: string;
+          kind?: Database['public']['Enums']['saved_place_kind'];
+          last_used_at?: string;
+          lat?: number;
+          lng?: number;
+          title?: string;
+          user_id?: string;
+          uses?: number;
+        };
+        Relationships: [];
+      };
       wallet_transactions: {
         Row: {
           amount: number;
@@ -815,6 +855,10 @@ export type Database = {
           rating_avg: number;
         }[];
       };
+      in_service_area: {
+        Args: { p_lat: number; p_lng: number; p_pickup?: boolean };
+        Returns: boolean;
+      };
       nearest_driver_eta: { Args: { p_lat: number; p_lng: number }; Returns: number };
       rate_ride: {
         Args: { p_comment?: string; p_rating: number; p_ride_id: string };
@@ -858,6 +902,10 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      record_place_use: {
+        Args: { p_address: string; p_lat: number; p_lng: number; p_title: string };
+        Returns: string;
       };
       register_push_token: { Args: { p_platform: string; p_token: string }; Returns: undefined };
       set_driver_online: {
@@ -910,6 +958,16 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      set_saved_place: {
+        Args: {
+          p_address: string;
+          p_kind: Database['public']['Enums']['saved_place_kind'];
+          p_lat: number;
+          p_lng: number;
+          p_title: string;
+        };
+        Returns: string;
       };
       unregister_push_token: { Args: { p_token: string }; Returns: undefined };
       update_driver_location: { Args: { p_lat: number; p_lng: number }; Returns: undefined };
@@ -1023,6 +1081,7 @@ export type Database = {
         | 'trip_cancelled';
       ride_status:
         'searching' | 'accepted' | 'arriving' | 'in_progress' | 'completed' | 'cancelled';
+      saved_place_kind: 'home' | 'work' | 'frequent';
       user_role: 'passenger' | 'driver' | 'admin';
       wallet_payment_method: 'nequi' | 'bre_b' | 'cash_admin';
       wallet_transaction_status: 'pending' | 'approved' | 'rejected';
@@ -1156,6 +1215,7 @@ export const Constants = {
         'trip_cancelled',
       ],
       ride_status: ['searching', 'accepted', 'arriving', 'in_progress', 'completed', 'cancelled'],
+      saved_place_kind: ['home', 'work', 'frequent'],
       user_role: ['passenger', 'driver', 'admin'],
       wallet_payment_method: ['nequi', 'bre_b', 'cash_admin'],
       wallet_transaction_status: ['pending', 'approved', 'rejected'],
