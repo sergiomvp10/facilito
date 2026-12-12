@@ -171,8 +171,21 @@ export default function SignInScreen() {
       )}
 
       <Text className="mt-4 text-center text-[12px] text-secondary">
-        Al continuar aceptas los términos y la política de privacidad de Facilito.
+        Al continuar aceptas los <LegalLink section="terms">Términos y Condiciones</LegalLink> y la{' '}
+        <LegalLink section="privacy">Política de Privacidad</LegalLink> de Facilito.
       </Text>
     </Screen>
+  );
+}
+
+function LegalLink({ section, children }: { section: 'terms' | 'privacy'; children: string }) {
+  return (
+    <Text
+      accessibilityRole="link"
+      onPress={() => router.push({ pathname: '/account/legal', params: { section } })}
+      className="font-semibold text-white underline"
+    >
+      {children}
+    </Text>
   );
 }
