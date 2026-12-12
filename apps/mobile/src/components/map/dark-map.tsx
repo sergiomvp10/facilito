@@ -6,6 +6,7 @@ import MapView, { Marker, Polyline, PROVIDER_DEFAULT, PROVIDER_GOOGLE } from 're
 import { FloatingButton } from '@/components/ui/buttons';
 import { DARK_MAP_STYLE } from '@/lib/map-style';
 import { hasGoogleMaps } from '@/lib/maps-api';
+import { requestLocation } from '@/lib/use-current-location';
 
 import { MapPill, MotoMarker, NearbyMotoMarker, RoutePin, UserLocationDot } from './markers';
 import type { DarkMapProps } from './types';
@@ -126,7 +127,10 @@ export function DarkMap({
         <FloatingButton
           icon="navigate"
           label={destination ? 'Ver el recorrido completo' : 'Centrar en mi ubicación'}
-          onPress={() => frame(true)}
+          onPress={() => {
+            if (!destination && userLocation === null) void requestLocation();
+            else frame(true);
+          }}
         />
       </View>
     </View>

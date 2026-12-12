@@ -13,7 +13,7 @@ import { errorMessage } from '@/lib/format';
 import { haversineKm } from '@/lib/geo';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
-import { useCurrentLocation } from '@/lib/use-current-location';
+import { requestLocation, useCurrentLocation } from '@/lib/use-current-location';
 import { useDriverLocationBroadcast } from '@/lib/use-driver-location';
 import { useInterval } from '@/lib/use-interval';
 
@@ -23,7 +23,7 @@ export default function DriverDashboard() {
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const { session, driver, refresh } = useSession();
-  const { location } = useCurrentLocation();
+  const { location, permissionDenied } = useCurrentLocation();
   const [toggling, setToggling] = useState(false);
   const [incoming, setIncoming] = useState<Ride | null>(null);
   const [accepting, setAccepting] = useState(false);
@@ -32,7 +32,7 @@ export default function DriverDashboard() {
   const online = Boolean(driver?.is_online);
   const balance = Number(driver?.credit_balance ?? 0);
   const noCredit = balance <= 0;
-  const position = useDriverLocationBroadcast(online, location);
+  const position = useDriverLocationBroadcast(online, permissionDenied ? null : location);
 
   // Retoma un viaje activo.
   useEffect(() => {
@@ -92,6 +92,8 @@ export default function DriverDashboard() {
     }
     setToggling(true);
     try {
+      // Sin ubicación no hay a quién asignarle viajes cercanos.
+      if (next && permissionDenied && !(await requestLocation())) return;
       if (next && position)
         await supabase.rpc('update_driver_location', {
           p_lat: position.latitude,
