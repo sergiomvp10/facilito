@@ -92,7 +92,8 @@ export default function DriverDashboard() {
     }
     setToggling(true);
     try {
-      if (next && permissionDenied) await requestLocation();
+      // Sin ubicación no hay a quién asignarle viajes cercanos.
+      if (next && permissionDenied && !(await requestLocation())) return;
       if (next && position)
         await supabase.rpc('update_driver_location', {
           p_lat: position.latitude,
