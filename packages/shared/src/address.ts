@@ -32,6 +32,8 @@ const VIA_BEFORE_NUMBER: Record<string, string> = {
 
 const NUMBER_SIGNS = new Set(['#', 'no', 'nro', 'num', 'numero']);
 const PLATE = /^\d+[a-z]?(bis)?$/;
+/** Van después del número de la vía o de la placa: Calle 15 Sur, Carrera 10 Este. */
+const QUALIFIERS = new Set(['sur', 'este']);
 
 /** Minúsculas, sin tildes, sin puntuación y con espacios simples. Sirve para comparar textos. */
 export function searchKey(text: string): string {
@@ -52,7 +54,11 @@ export interface NormalizedAddressQuery {
   fallbacks: string[];
 }
 
-const formatPlate = (n: string) => n.replace(/bis$/, ' bis').toUpperCase().replace(/ BIS$/, ' Bis');
+const formatPlate = (n: string) => {
+  const [num = '', qualifier] = n.split(' ');
+  const base = num.replace(/bis$/, '').toUpperCase() + (num.endsWith('bis') ? ' Bis' : '');
+  return qualifier ? `${base} ${qualifier[0]!.toUpperCase()}${qualifier.slice(1)}` : base;
+};
 
 /**
  * Traduce abreviaturas de vías y unifica la nomenclatura:
@@ -81,8 +87,9 @@ export function normalizeAddressQuery(input: string): NormalizedAddressQuery {
   const numbers: string[] = [];
   let rest = via ? tokens.slice(1) : tokens;
   while (numbers.length < 3 && rest[0] && PLATE.test(rest[0])) {
-    numbers.push(rest[0]);
-    rest = rest.slice(1);
+    const qualified = rest[1] && QUALIFIERS.has(rest[1]);
+    numbers.push(qualified ? `${rest[0]} ${rest[1]}` : rest[0]);
+    rest = rest.slice(qualified ? 2 : 1);
   }
   const tail = rest.join(' ');
 
