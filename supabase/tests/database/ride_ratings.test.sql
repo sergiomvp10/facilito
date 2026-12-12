@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(17);
+select plan(18);
 
 create function pg_temp.login(p_user uuid) returns void language plpgsql as $$
 begin
@@ -18,6 +18,18 @@ end $$;
 update driver_profiles set location_updated_at = now() where user_id = :conductor;
 select pg_temp.login(:conductor);
 select set_driver_online(true);
+select pg_temp.login(:pasajero);
+insert into rides (passenger_id, city_id, estimated_fare, origin_lat, origin_lng, origin_address, origin_location,
+                   dest_lat, dest_lng, dest_address, dest_location, distance_km, duration_min, payment_method,
+                   passenger_rating, passenger_comment, rated_at, driver_rating, driver_comment, driver_rated_at)
+values (auth.uid(), (select id from cities limit 1), 0, 5.5353, -73.3678, 'Plaza de Bolívar', null,
+        5.5530, -73.3550, 'UPTC', null, 3.2, 10, 'cash', 1, 'Falso', now(), 5, 'Falso', now());
+select set_config('role', 'postgres', true);
+select is((select count(*)::int from rides where passenger_rating is not null or passenger_comment is not null
+             or rated_at is not null or driver_rating is not null or driver_comment is not null
+             or driver_rated_at is not null), 0,
+  'el pasajero no puede crear un viaje con calificaciones precargadas');
+delete from rides where dest_address = 'UPTC';
 select pg_temp.login(:pasajero);
 insert into rides (passenger_id, city_id, estimated_fare, origin_lat, origin_lng, origin_address, origin_location,
                    dest_lat, dest_lng, dest_address, dest_location, distance_km, duration_min, payment_method)

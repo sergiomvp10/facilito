@@ -13,6 +13,29 @@ alter table public.rides
   add column driver_comment text check (char_length(driver_comment) <= 300),
   add column driver_rated_at timestamptz;
 
+-- Las calificaciones solo entran por rate_ride y rate_passenger, nunca al crear el viaje.
+create function private.rides_clear_ratings_on_insert()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if not private.is_privileged() then
+    new.passenger_rating := null;
+    new.passenger_comment := null;
+    new.rated_at := null;
+    new.driver_rating := null;
+    new.driver_comment := null;
+    new.driver_rated_at := null;
+  end if;
+  return new;
+end;
+$$;
+
+create trigger rides_clear_ratings_on_insert
+  before insert on public.rides
+  for each row execute function private.rides_clear_ratings_on_insert();
+
 -- Solo las funciones del servidor cambian la calificación como pasajero.
 create function private.profiles_passenger_rating_guard()
 returns trigger
