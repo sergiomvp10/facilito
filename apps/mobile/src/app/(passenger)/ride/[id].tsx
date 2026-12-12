@@ -19,7 +19,7 @@ import { DarkMap } from '@/components/map/dark-map';
 import { PaymentQr } from '@/components/ride/payment-qr';
 import { FloatingButton, PrimaryButton, QuickAction } from '@/components/ui/buttons';
 import { Card, Divider } from '@/components/ui/card';
-import { clockIn, errorMessage } from '@/lib/format';
+import { clockIn, errorMessage, formatRating } from '@/lib/format';
 import { haversineKm, minutesForKm, type LatLng } from '@/lib/geo';
 import { getRoute } from '@/lib/maps-api';
 import { supabase } from '@/lib/supabase';
@@ -33,6 +33,7 @@ interface RideDriver {
   full_name: string;
   phone: string | null;
   rating_avg: number;
+  rating_count: number;
   motorcycle_brand: string | null;
   motorcycle_model: string | null;
   motorcycle_plate: string | null;
@@ -249,9 +250,22 @@ export default function PassengerRideScreen() {
               <View className="flex-1">
                 <Text className="text-[17px] font-semibold text-white">{driver.full_name}</Text>
                 <Text className="text-[13px] text-secondary">
-                  {driver.motorcycle_brand} {driver.motorcycle_model} · {driver.motorcycle_color} ·
-                  ★ {Number(driver.rating_avg).toFixed(1)}
+                  {driver.motorcycle_brand} {driver.motorcycle_model} · {driver.motorcycle_color}
                 </Text>
+                <Pressable
+                  disabled={!ride?.driver_id}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/account/reviews',
+                      params: { user: ride?.driver_id ?? '', role: 'driver' },
+                    })
+                  }
+                  hitSlop={6}
+                >
+                  <Text className="text-[13px] text-secondary underline">
+                    {formatRating(driver.rating_avg, driver.rating_count)} · Ver comentarios
+                  </Text>
+                </Pressable>
               </View>
               <View className="rounded-lg border border-pill-line px-2.5 py-1">
                 <Text className="text-[15px] font-bold tracking-widest text-white">

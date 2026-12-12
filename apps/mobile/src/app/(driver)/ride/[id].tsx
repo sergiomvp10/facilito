@@ -6,6 +6,7 @@ import {
   Linking,
   Platform,
   ScrollView,
+  Pressable,
   Text,
   useWindowDimensions,
   View,
@@ -17,7 +18,7 @@ import { formatCOP, PAYMENT_METHOD_LABELS } from '@facilito/shared';
 import { DarkMap } from '@/components/map/dark-map';
 import { FloatingButton, PrimaryButton, QuickAction } from '@/components/ui/buttons';
 import { Card, Divider } from '@/components/ui/card';
-import { errorMessage, formatKm } from '@/lib/format';
+import { errorMessage, formatKm, formatRating } from '@/lib/format';
 import { type LatLng } from '@/lib/geo';
 import { getRoute } from '@/lib/maps-api';
 import { getPreferences } from '@/lib/preferences';
@@ -34,6 +35,7 @@ interface RidePassenger {
   full_name: string;
   phone: string | null;
   rating_avg: number;
+  rating_count: number;
 }
 
 /** Abre la navegación externa hacia un punto (usa la app preferida si hay una). */
@@ -172,7 +174,7 @@ export default function DriverRideScreen() {
               return;
             }
             await refresh();
-            router.replace('/(driver)');
+            router.replace(`/(driver)/rate/${ride.id}`);
           },
         },
       ],
@@ -262,9 +264,21 @@ export default function DriverRideScreen() {
               <Text className="text-[17px] font-semibold text-white">
                 {passenger?.full_name ?? 'Pasajero'}
               </Text>
-              <Text className="text-[13px] text-secondary">
-                ★ {Number(passenger?.rating_avg ?? 5).toFixed(1)}
-              </Text>
+              <Pressable
+                disabled={!ride.passenger_id}
+                onPress={() =>
+                  router.push({
+                    pathname: '/account/reviews',
+                    params: { user: ride.passenger_id, role: 'passenger' },
+                  })
+                }
+                hitSlop={6}
+              >
+                <Text className="text-[13px] text-secondary underline">
+                  {passenger ? formatRating(passenger.rating_avg, passenger.rating_count) : '·'} ·
+                  Ver comentarios
+                </Text>
+              </Pressable>
             </View>
           </View>
           <View className="flex-row gap-2">

@@ -19,3 +19,11 @@ export function errorMessage(error: unknown): string {
   }
   return 'Ocurrió un error inesperado. Intenta de nuevo.';
 }
+
+/** "★ 4.8", o "Nuevo" si el usuario aún no tiene calificaciones. */
+export function formatRating(
+  avg: number | string | null | undefined,
+  count: number | null | undefined,
+) {
+  return count ? `★ ${Number(avg).toFixed(1)}` : 'Nuevo';
+}
