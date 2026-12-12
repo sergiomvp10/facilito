@@ -79,7 +79,9 @@ begin
     set uses = uses + 1,
         last_used_at = now(),
         title = left(p_title, 120),
-        address = left(coalesce(p_address, ''), 200)
+        address = left(coalesce(p_address, ''), 200),
+        lat = p_lat,
+        lng = p_lng
     where id = v_id;
   end if;
 
