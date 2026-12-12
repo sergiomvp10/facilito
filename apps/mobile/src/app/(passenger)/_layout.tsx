@@ -12,6 +12,7 @@ export default function PassengerLayout() {
       screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#000000' } }}
     >
       <Stack.Screen name="search" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="pin" options={{ presentation: 'fullScreenModal' }} />
     </Stack>
   );
 }
