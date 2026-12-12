@@ -11,6 +11,7 @@ import {
 
 import type { AppMode, DriverProfile, Profile } from '@facilito/shared';
 
+import { unregisterPush } from './push';
 import { supabase } from './supabase';
 
 interface SessionValue {
@@ -77,6 +78,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   );
 
   const signOut = useCallback(async () => {
+    await unregisterPush();
     await supabase.auth.signOut();
   }, []);
 
