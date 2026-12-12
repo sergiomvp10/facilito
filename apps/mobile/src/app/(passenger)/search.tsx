@@ -32,7 +32,11 @@ import {
   type SavedKind,
   type SavedPlace,
 } from '@/lib/saved-places';
-import { isInServiceArea, OUT_OF_AREA_MESSAGE } from '@/lib/service-area';
+import {
+  isInServiceArea,
+  OUT_OF_AREA_MESSAGE,
+  PICKUP_OUT_OF_AREA_MESSAGE,
+} from '@/lib/service-area';
 import { tripDraft, useTripDraft, type DraftTarget } from '@/lib/trip-draft';
 import { useCurrentLocation } from '@/lib/use-current-location';
 
@@ -103,8 +107,11 @@ export default function SearchScreen() {
       reload();
       return;
     }
-    if (!(await isInServiceArea(place.coordinate))) {
-      Alert.alert('Fuera de la zona de servicio', OUT_OF_AREA_MESSAGE);
+    if (!(await isInServiceArea(place.coordinate, target === 'pickup'))) {
+      Alert.alert(
+        'Fuera de la zona de servicio',
+        target === 'pickup' ? PICKUP_OUT_OF_AREA_MESSAGE : OUT_OF_AREA_MESSAGE,
+      );
       return;
     }
     tripDraft.set(target, place);

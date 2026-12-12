@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(15);
+select plan(17);
 
 create function pg_temp.login(p_user uuid) returns void language plpgsql as $$
 begin
@@ -38,6 +38,8 @@ select throws_ok($$ select public.set_saved_place('frequent', 'X', '', 5.5, -73.
 -- Zona de servicio: Tunja sí, Bogotá no
 select is(public.in_service_area(5.5353, -73.3678), true, 'Tunja está en la zona de servicio');
 select is(public.in_service_area(4.6097, -74.0817), false, 'Bogotá está fuera de la zona de servicio');
+select is(public.in_service_area(5.66, -73.22), true, 'la vía entre ciudades sirve como destino');
+select is(public.in_service_area(5.66, -73.22, true), false, 'la vía entre ciudades no sirve como recogida');
 
 -- 3. Privacidad: otro usuario no ve ni borra lugares ajenos
 select pg_temp.login(:luis);

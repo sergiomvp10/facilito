@@ -11,7 +11,11 @@ import { FloatingButton, PrimaryButton } from '@/components/ui/buttons';
 import type { LatLng } from '@/lib/geo';
 import { reverseGeocode } from '@/lib/maps-api';
 import { recordPlaceUse, setSavedPlace, type SavedKind } from '@/lib/saved-places';
-import { isInServiceArea, OUT_OF_AREA_MESSAGE } from '@/lib/service-area';
+import {
+  isInServiceArea,
+  OUT_OF_AREA_MESSAGE,
+  PICKUP_OUT_OF_AREA_MESSAGE,
+} from '@/lib/service-area';
 import { tripDraft, useTripDraft, type DraftTarget } from '@/lib/trip-draft';
 import { useCurrentLocation } from '@/lib/use-current-location';
 
@@ -58,8 +62,11 @@ export default function PinScreen() {
       if (save) {
         await setSavedPlace(save, place);
       } else {
-        if (!(await isInServiceArea(point))) {
-          Alert.alert('Fuera de la zona de servicio', OUT_OF_AREA_MESSAGE);
+        if (!(await isInServiceArea(point, target === 'pickup'))) {
+          Alert.alert(
+            'Fuera de la zona de servicio',
+            target === 'pickup' ? PICKUP_OUT_OF_AREA_MESSAGE : OUT_OF_AREA_MESSAGE,
+          );
           return;
         }
         tripDraft.set(target, place);
