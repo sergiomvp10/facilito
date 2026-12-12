@@ -10,6 +10,8 @@ import type { LatLng } from './geo';
 const FALLBACK: LatLng = { latitude: CITIES.tunja.center.lat, longitude: CITIES.tunja.center.lng };
 // Se guarda al pedir el permiso la primera vez: después la app no vuelve a preguntar sola.
 const ASKED_KEY = 'facilito.location-permission-asked';
+// Una posición más vieja no se muestra al volver a una pantalla (p. ej. después de un viaje).
+const STALE_MS = 60_000;
 
 interface LocationState {
   location: LatLng | null;
@@ -21,8 +23,10 @@ let state: LocationState = { location: null, permissionDenied: false };
 const listeners = new Set<() => void>();
 let started = false;
 let inflight: Promise<boolean> | null = null;
+let fixedAt = 0;
 
-function update(next: Partial<LocationState>) {
+function update(next: Partial<LocationState>, fresh = false) {
+  if (fresh) fixedAt = Date.now();
   state = { ...state, ...next };
   listeners.forEach((l) => l());
 }
@@ -40,9 +44,9 @@ async function locate(prompt: boolean): Promise<boolean> {
       return false;
     }
     const last = await Location.getLastKnownPositionAsync();
-    if (last) update({ location: last.coords, permissionDenied: false });
+    if (last) update({ location: last.coords, permissionDenied: false }, true);
     const current = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
-    update({ location: current.coords, permissionDenied: false });
+    update({ location: current.coords, permissionDenied: false }, true);
     return true;
   } catch {
     update({ location: state.location ?? FALLBACK });
@@ -69,7 +73,10 @@ function run(task: () => Promise<boolean>) {
 }
 
 function refresh() {
-  if (started) return run(() => locate(false));
+  if (started) {
+    if (!inflight && Date.now() - fixedAt > STALE_MS) update({ location: null });
+    return run(() => locate(false));
+  }
   started = true;
   return run(async () => locate(!(await AsyncStorage.getItem(ASKED_KEY).catch(() => null))));
 }
