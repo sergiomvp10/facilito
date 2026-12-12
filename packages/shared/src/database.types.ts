@@ -267,6 +267,82 @@ export type Database = {
         };
         Relationships: [];
       };
+      push_tokens: {
+        Row: {
+          platform: string;
+          token: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          platform: string;
+          token: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          platform?: string;
+          token?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'push_tokens_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      ride_notifications: {
+        Row: {
+          body: string;
+          created_at: string;
+          id: string;
+          kind: Database['public']['Enums']['ride_notification_kind'];
+          ride_id: string;
+          title: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          body: string;
+          created_at?: string;
+          id?: string;
+          kind: Database['public']['Enums']['ride_notification_kind'];
+          ride_id: string;
+          title: string;
+          user_id: string;
+        };
+        Update: {
+          body?: string;
+          created_at?: string;
+          id?: string;
+          kind?: Database['public']['Enums']['ride_notification_kind'];
+          ride_id?: string;
+          title?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'ride_notifications_ride_id_fkey';
+            columns: ['ride_id'];
+            isOneToOne: false;
+            referencedRelation: 'rides';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'ride_notifications_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       rides: {
         Row: {
           accepted_at: string | null;
@@ -831,6 +907,7 @@ export type Database = {
         Args: { p_address: string; p_lat: number; p_lng: number; p_title: string };
         Returns: string;
       };
+      register_push_token: { Args: { p_platform: string; p_token: string }; Returns: undefined };
       set_driver_online: {
         Args: { p_online: boolean };
         Returns: {
@@ -892,6 +969,7 @@ export type Database = {
         };
         Returns: string;
       };
+      unregister_push_token: { Args: { p_token: string }; Returns: undefined };
       update_driver_location: { Args: { p_lat: number; p_lng: number }; Returns: undefined };
       update_ride_destination: {
         Args: {
@@ -993,6 +1071,14 @@ export type Database = {
       license_category: 'A1' | 'A2';
       payment_method: 'cash' | 'nequi' | 'bre_b';
       payment_status: 'pending' | 'paid';
+      ride_notification_kind:
+        | 'driver_assigned'
+        | 'driver_near'
+        | 'driver_arrived'
+        | 'driver_waiting'
+        | 'trip_started'
+        | 'trip_completed'
+        | 'trip_cancelled';
       ride_status:
         'searching' | 'accepted' | 'arriving' | 'in_progress' | 'completed' | 'cancelled';
       saved_place_kind: 'home' | 'work' | 'frequent';
@@ -1119,6 +1205,15 @@ export const Constants = {
       license_category: ['A1', 'A2'],
       payment_method: ['cash', 'nequi', 'bre_b'],
       payment_status: ['pending', 'paid'],
+      ride_notification_kind: [
+        'driver_assigned',
+        'driver_near',
+        'driver_arrived',
+        'driver_waiting',
+        'trip_started',
+        'trip_completed',
+        'trip_cancelled',
+      ],
       ride_status: ['searching', 'accepted', 'arriving', 'in_progress', 'completed', 'cancelled'],
       saved_place_kind: ['home', 'work', 'frequent'],
       user_role: ['passenger', 'driver', 'admin'],

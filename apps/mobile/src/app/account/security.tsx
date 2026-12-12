@@ -10,6 +10,7 @@ import { Card, Divider } from '@/components/ui/card';
 import { TextField } from '@/components/ui/text-field';
 import { errorMessage } from '@/lib/format';
 import { useSession } from '@/lib/session';
+import { unregisterPush } from '@/lib/push';
 import { supabase } from '@/lib/supabase';
 
 export default function SecurityScreen() {
@@ -42,7 +43,7 @@ export default function SecurityScreen() {
       {
         text: 'Cerrar todas',
         style: 'destructive',
-        onPress: () => void supabase.auth.signOut({ scope: 'global' }),
+        onPress: () => void unregisterPush().then(() => supabase.auth.signOut({ scope: 'global' })),
       },
     ]);
 

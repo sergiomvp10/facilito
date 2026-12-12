@@ -36,6 +36,7 @@
     },
     "plugins": [
       "expo-router",
+      ["expo-notifications", { "color": "#000000", "defaultChannel": "ride" }],
       [
         "expo-splash-screen",
         {
