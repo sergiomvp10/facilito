@@ -13,6 +13,9 @@ import { supabase } from '@/lib/supabase';
 
 type Method = 'phone' | 'email';
 
+// Cuenta de pasajero de supabase/seed.sql; el botón solo existe en desarrollo (Expo Go).
+const DEMO_ACCOUNT = { email: 'pasajero@facilito.test', password: 'Facilito123!' };
+
 export default function SignInScreen() {
   const [method, setMethod] = useState<Method>('phone');
   const [phone, setPhone] = useState('');
@@ -65,6 +68,13 @@ export default function SignInScreen() {
       const { error: e } = creating
         ? await supabase.auth.signUp(credentials)
         : await supabase.auth.signInWithPassword(credentials);
+      if (e) throw e;
+      done();
+    });
+
+  const demoSignIn = () =>
+    run(async () => {
+      const { error: e } = await supabase.auth.signInWithPassword(DEMO_ACCOUNT);
       if (e) throw e;
       done();
     });
@@ -169,6 +179,16 @@ export default function SignInScreen() {
           />
         </View>
       )}
+
+      {__DEV__ ? (
+        <PrimaryButton
+          title="Prueba"
+          variant="gold"
+          className="mt-3"
+          loading={loading}
+          onPress={demoSignIn}
+        />
+      ) : null}
 
       <Text className="mt-4 text-center text-[12px] text-secondary">
         Al continuar aceptas los <LegalLink section="terms">Términos y Condiciones</LegalLink> y la{' '}
