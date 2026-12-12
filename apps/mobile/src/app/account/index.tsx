@@ -11,7 +11,7 @@ import { FloatingButton } from '@/components/ui/buttons';
 import { Card, Divider } from '@/components/ui/card';
 import { Segmented } from '@/components/ui/segmented';
 import { pickImage } from '@/components/ui/upload-tile';
-import { errorMessage } from '@/lib/format';
+import { errorMessage, formatRating } from '@/lib/format';
 import { useSession } from '@/lib/session';
 import { uploadImage } from '@/lib/storage';
 import { supabase } from '@/lib/supabase';
@@ -20,6 +20,7 @@ type IconName = keyof typeof Ionicons.glyphMap;
 
 const ITEMS: { icon: IconName; label: string; href: Parameters<typeof router.push>[0] }[] = [
   { icon: 'time-outline', label: 'Historial de viajes', href: '/account/history' },
+  { icon: 'star-outline', label: 'Mis calificaciones', href: '/account/reviews' },
   { icon: 'card-outline', label: 'Pago', href: '/account/payment' },
   { icon: 'chatbubble-ellipses-outline', label: 'Soporte', href: '/account/support' },
   { icon: 'person-outline', label: 'Información personal', href: '/account/personal' },
@@ -143,7 +144,9 @@ export default function AccountScreen() {
                 className="text-[13px] text-secondary"
                 style={{ fontVariant: ['tabular-nums'] }}
               >
-                ★ {Number(profile?.rating_avg ?? 5).toFixed(2)}
+                {mode === 'driver'
+                  ? formatRating(profile?.rating_avg, profile?.rating_count)
+                  : formatRating(profile?.passenger_rating_avg, profile?.passenger_rating_count)}
               </Text>
             </View>
           </View>

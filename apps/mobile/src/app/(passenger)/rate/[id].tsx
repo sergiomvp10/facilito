@@ -1,11 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { formatCOP, PAYMENT_METHOD_LABELS } from '@facilito/shared';
 
 import { PaymentQr } from '@/components/ride/payment-qr';
+import { RatingForm } from '@/components/ride/rating-form';
 import { PrimaryButton } from '@/components/ui/buttons';
 import { Card, Divider } from '@/components/ui/card';
 import { Screen } from '@/components/ui/screen';
@@ -94,34 +95,12 @@ export default function RateRideScreen() {
         ) : null}
       </Card>
 
-      <Card className="items-center gap-4 p-5">
-        <View className="flex-row gap-3">
-          {[1, 2, 3, 4, 5].map((n) => (
-            <Pressable
-              key={n}
-              onPress={() => setRating(n)}
-              accessibilityLabel={`${n} estrellas`}
-              hitSlop={6}
-            >
-              <Ionicons
-                name={n <= rating ? 'star' : 'star-outline'}
-                size={36}
-                color={n <= rating ? '#D4B886' : '#3A3A3A'}
-              />
-            </Pressable>
-          ))}
-        </View>
-        <TextInput
-          value={comment}
-          onChangeText={setComment}
-          placeholder="Cuéntanos algo (opcional)"
-          placeholderTextColor="#525252"
-          keyboardAppearance="dark"
-          multiline
-          maxLength={300}
-          className="min-h-[80px] w-full rounded-2xl border border-line bg-black p-3 text-[15px] text-white"
-        />
-      </Card>
+      <RatingForm
+        rating={rating}
+        onRatingChange={setRating}
+        comment={comment}
+        onCommentChange={setComment}
+      />
       {error ? <Text className="text-[14px] text-danger">{error}</Text> : null}
       <PrimaryButton title="Enviar calificación" loading={saving} onPress={submit} />
       <PrimaryButton title="Ahora no" variant="outline" onPress={finish} />

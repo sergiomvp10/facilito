@@ -234,6 +234,8 @@ export type Database = {
           created_at: string;
           full_name: string;
           id: string;
+          passenger_rating_avg: number;
+          passenger_rating_count: number;
           phone: string | null;
           rating_avg: number;
           rating_count: number;
@@ -247,6 +249,8 @@ export type Database = {
           created_at?: string;
           full_name?: string;
           id: string;
+          passenger_rating_avg?: number;
+          passenger_rating_count?: number;
           phone?: string | null;
           rating_avg?: number;
           rating_count?: number;
@@ -259,6 +263,8 @@ export type Database = {
           created_at?: string;
           full_name?: string;
           id?: string;
+          passenger_rating_avg?: number;
+          passenger_rating_count?: number;
           phone?: string | null;
           rating_avg?: number;
           rating_count?: number;
@@ -359,7 +365,10 @@ export type Database = {
           dest_lng: number;
           dest_location: unknown;
           distance_km: number;
+          driver_comment: string | null;
           driver_id: string | null;
+          driver_rated_at: string | null;
+          driver_rating: number | null;
           duration_min: number;
           estimated_fare: number;
           final_fare: number | null;
@@ -394,7 +403,10 @@ export type Database = {
           dest_lng: number;
           dest_location: unknown;
           distance_km: number;
+          driver_comment?: string | null;
           driver_id?: string | null;
+          driver_rated_at?: string | null;
+          driver_rating?: number | null;
           duration_min?: number;
           estimated_fare: number;
           final_fare?: number | null;
@@ -428,7 +440,10 @@ export type Database = {
           dest_lng?: number;
           dest_location?: unknown;
           distance_km?: number;
+          driver_comment?: string | null;
           driver_id?: string | null;
+          driver_rated_at?: string | null;
+          driver_rating?: number | null;
           duration_min?: number;
           estimated_fare?: number;
           final_fare?: number | null;
@@ -611,7 +626,10 @@ export type Database = {
           dest_lng: number;
           dest_location: unknown;
           distance_km: number;
+          driver_comment: string | null;
           driver_id: string | null;
+          driver_rated_at: string | null;
+          driver_rating: number | null;
           duration_min: number;
           estimated_fare: number;
           final_fare: number | null;
@@ -743,7 +761,10 @@ export type Database = {
           dest_lng: number;
           dest_location: unknown;
           distance_km: number;
+          driver_comment: string | null;
           driver_id: string | null;
+          driver_rated_at: string | null;
+          driver_rating: number | null;
           duration_min: number;
           estimated_fare: number;
           final_fare: number | null;
@@ -786,7 +807,10 @@ export type Database = {
           dest_lng: number;
           dest_location: unknown;
           distance_km: number;
+          driver_comment: string | null;
           driver_id: string | null;
+          driver_rated_at: string | null;
+          driver_rating: number | null;
           duration_min: number;
           estimated_fare: number;
           final_fare: number | null;
@@ -853,6 +877,24 @@ export type Database = {
           passenger_id: string;
           phone: string;
           rating_avg: number;
+          rating_count: number;
+        }[];
+      };
+      get_user_rating: {
+        Args: { p_role: string; p_user_id: string };
+        Returns: {
+          full_name: string;
+          rating_avg: number;
+          rating_count: number;
+        }[];
+      };
+      get_user_reviews: {
+        Args: { p_limit?: number; p_role: string; p_user_id: string };
+        Returns: {
+          author_name: string;
+          comment: string;
+          rated_at: string;
+          rating: number;
         }[];
       };
       in_service_area: {
@@ -860,6 +902,52 @@ export type Database = {
         Returns: boolean;
       };
       nearest_driver_eta: { Args: { p_lat: number; p_lng: number }; Returns: number };
+      rate_passenger: {
+        Args: { p_comment?: string; p_rating: number; p_ride_id: string };
+        Returns: {
+          accepted_at: string | null;
+          arriving_at: string | null;
+          cancellation_reason: string | null;
+          cancelled_at: string | null;
+          cancelled_by: string | null;
+          city_id: string;
+          commission_amount: number | null;
+          completed_at: string | null;
+          created_at: string;
+          dest_address: string;
+          dest_lat: number;
+          dest_lng: number;
+          dest_location: unknown;
+          distance_km: number;
+          driver_comment: string | null;
+          driver_id: string | null;
+          driver_rated_at: string | null;
+          driver_rating: number | null;
+          duration_min: number;
+          estimated_fare: number;
+          final_fare: number | null;
+          id: string;
+          origin_address: string;
+          origin_lat: number;
+          origin_lng: number;
+          origin_location: unknown;
+          passenger_comment: string | null;
+          passenger_id: string;
+          passenger_rating: number | null;
+          payment_method: Database['public']['Enums']['payment_method'];
+          payment_status: Database['public']['Enums']['payment_status'];
+          rated_at: string | null;
+          started_at: string | null;
+          status: Database['public']['Enums']['ride_status'];
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'rides';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       rate_ride: {
         Args: { p_comment?: string; p_rating: number; p_ride_id: string };
         Returns: {
@@ -877,7 +965,10 @@ export type Database = {
           dest_lng: number;
           dest_location: unknown;
           distance_km: number;
+          driver_comment: string | null;
           driver_id: string | null;
+          driver_rated_at: string | null;
+          driver_rating: number | null;
           duration_min: number;
           estimated_fare: number;
           final_fare: number | null;
@@ -995,7 +1086,10 @@ export type Database = {
           dest_lng: number;
           dest_location: unknown;
           distance_km: number;
+          driver_comment: string | null;
           driver_id: string | null;
+          driver_rated_at: string | null;
+          driver_rating: number | null;
           duration_min: number;
           estimated_fare: number;
           final_fare: number | null;
@@ -1038,7 +1132,10 @@ export type Database = {
           dest_lng: number;
           dest_location: unknown;
           distance_km: number;
+          driver_comment: string | null;
           driver_id: string | null;
+          driver_rated_at: string | null;
+          driver_rating: number | null;
           duration_min: number;
           estimated_fare: number;
           final_fare: number | null;
