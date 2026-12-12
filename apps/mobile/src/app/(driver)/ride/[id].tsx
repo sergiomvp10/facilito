@@ -86,8 +86,8 @@ export default function DriverRideScreen() {
   const { height } = useWindowDimensions();
   const { refresh } = useSession();
   const { ride } = useRide(id);
-  const { location } = useCurrentLocation();
-  const position = useDriverLocationBroadcast(true, location);
+  const { location, permissionDenied } = useCurrentLocation();
+  const position = useDriverLocationBroadcast(true, permissionDenied ? null : location);
   const [passenger, setPassenger] = useState<RidePassenger | null>(null);
   const [routeCoords, setRouteCoords] = useState<LatLng[]>([]);
   const [busy, setBusy] = useState(false);
