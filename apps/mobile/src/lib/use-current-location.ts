@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
 import { useEffect, useSyncExternalStore } from 'react';
-import { Alert, Linking } from 'react-native';
+import { Alert, Linking, Platform } from 'react-native';
 
 import { CITIES } from '@facilito/shared';
 
@@ -9,6 +9,7 @@ import type { LatLng } from './geo';
 
 const FALLBACK: LatLng = { latitude: CITIES.tunja.center.lat, longitude: CITIES.tunja.center.lng };
 // Se guarda al pedir el permiso la primera vez: después la app no vuelve a preguntar sola.
+// En web el navegador recuerda la respuesta y el mapa no tiene botón para pedirlo otra vez.
 const ASKED_KEY = 'facilito.location-permission-asked';
 // Una posición más vieja no se muestra al volver a una pantalla (p. ej. después de un viaje).
 const STALE_MS = 60_000;
@@ -75,10 +76,12 @@ function run(task: () => Promise<boolean>) {
 function refresh() {
   if (started) {
     if (!inflight && Date.now() - fixedAt > STALE_MS) update({ location: null });
-    return run(() => locate(false));
+    return run(() => locate(Platform.OS === 'web'));
   }
   started = true;
-  return run(async () => locate(!(await AsyncStorage.getItem(ASKED_KEY).catch(() => null))));
+  return run(async () =>
+    locate(Platform.OS === 'web' || !(await AsyncStorage.getItem(ASKED_KEY).catch(() => null))),
+  );
 }
 
 /** Pide el permiso de ubicación por acción del usuario (p. ej. el botón de centrar el mapa). */
