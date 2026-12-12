@@ -1,7 +1,15 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CITIES } from '@facilito/shared';
@@ -24,6 +32,7 @@ import {
   type SavedKind,
   type SavedPlace,
 } from '@/lib/saved-places';
+import { isInServiceArea, OUT_OF_AREA_MESSAGE } from '@/lib/service-area';
 import { tripDraft, useTripDraft, type DraftTarget } from '@/lib/trip-draft';
 import { useCurrentLocation } from '@/lib/use-current-location';
 
@@ -94,6 +103,10 @@ export default function SearchScreen() {
       reload();
       return;
     }
+    if (!(await isInServiceArea(place.coordinate))) {
+      Alert.alert('Fuera de la zona de servicio', OUT_OF_AREA_MESSAGE);
+      return;
+    }
     tripDraft.set(target, place);
     void recordPlaceUse(place).catch(() => undefined);
     router.back();
@@ -111,8 +124,15 @@ export default function SearchScreen() {
     }
   };
 
-  const chooseSaved = (p: SavedPlace) =>
-    void finish({ title: p.title, address: p.address, coordinate: toCoordinate(p) });
+  const chooseSaved = async (p: SavedPlace) => {
+    if (choosing) return;
+    setChoosing(true);
+    try {
+      await finish({ title: p.title, address: p.address, coordinate: toCoordinate(p) });
+    } finally {
+      setChoosing(false);
+    }
+  };
 
   const remove = (id: string) => {
     setSaved((list) => list.filter((p) => p.id !== id));
@@ -189,7 +209,7 @@ export default function SearchScreen() {
                 title={p.kind === 'frequent' ? p.title : SLOT_LABELS[p.kind].title}
                 subtitle={p.address}
                 distanceKm={distanceTo(toCoordinate(p))}
-                onPress={() => chooseSaved(p)}
+                onPress={() => void chooseSaved(p)}
               />
             ))}
             {results.map((s) => (
@@ -219,7 +239,7 @@ export default function SearchScreen() {
                   title={SLOT_LABELS[kind].title}
                   subtitle={place.address}
                   distanceKm={distanceTo(toCoordinate(place))}
-                  onPress={() => chooseSaved(place)}
+                  onPress={() => void chooseSaved(place)}
                   onRemove={() => remove(place.id)}
                 />
               ) : (
@@ -249,7 +269,7 @@ export default function SearchScreen() {
                 title={p.title}
                 subtitle={p.address}
                 distanceKm={distanceTo(toCoordinate(p))}
-                onPress={() => chooseSaved(p)}
+                onPress={() => void chooseSaved(p)}
                 onRemove={() => remove(p.id)}
               />
             ))}

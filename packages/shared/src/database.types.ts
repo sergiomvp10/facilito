@@ -779,6 +779,7 @@ export type Database = {
           rating_avg: number;
         }[];
       };
+      in_service_area: { Args: { p_lat: number; p_lng: number }; Returns: boolean };
       nearest_driver_eta: { Args: { p_lat: number; p_lng: number }; Returns: number };
       rate_ride: {
         Args: { p_comment?: string; p_rating: number; p_ride_id: string };

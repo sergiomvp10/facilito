@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(12);
+select plan(15);
 
 create function pg_temp.login(p_user uuid) returns void language plpgsql as $$
 begin
@@ -24,6 +24,7 @@ select lives_ok($$ select public.record_place_use('Plaza de Bolívar', 'Tunja', 
 select lives_ok($$ select public.record_place_use('Plaza de Bolívar', 'Tunja centro', 5.53531, -73.36781) $$, 'repite el lugar');
 select is((select count(*)::int from public.saved_places where kind = 'frequent'), 1, 'no duplica puntos cercanos');
 select is((select uses from public.saved_places where kind = 'frequent'), 2, 'suma el uso');
+select is((select lat from public.saved_places where kind = 'frequent'), 5.53531::float8, 'guarda el punto confirmado más reciente');
 select lives_ok($$ select public.record_place_use('Terminal', 'Tunja', 5.5200, -73.3550) $$, 'otro lugar');
 select is((select count(*)::int from public.saved_places where kind = 'frequent'), 2, 'lugar distinto se agrega');
 
@@ -33,6 +34,10 @@ select lives_ok($$ select public.set_saved_place('home', 'Casa', 'Carrera 9 # 18
 select is((select address from public.saved_places where kind = 'home'), 'Carrera 9 # 18-30', 'queda una sola casa');
 select throws_ok($$ select public.set_saved_place('frequent', 'X', '', 5.5, -73.3) $$, 'P0001',
   'Usa record_place_use para los lugares frecuentes', 'frecuente no va por set_saved_place');
+
+-- Zona de servicio: Tunja sí, Bogotá no
+select is(public.in_service_area(5.5353, -73.3678), true, 'Tunja está en la zona de servicio');
+select is(public.in_service_area(4.6097, -74.0817), false, 'Bogotá está fuera de la zona de servicio');
 
 -- 3. Privacidad: otro usuario no ve ni borra lugares ajenos
 select pg_temp.login(:luis);
